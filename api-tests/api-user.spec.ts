@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { ApiAuth } from '../api-pages/auth/authApi';
-import { createAutoCzUser, manualTestUser } from '../test-data/testUser';
+import { createAutoCzUser } from '../test-data/testUser';
 
 test.describe('POST /users/register', () => {
     test('creates a new user', async ({ request }) => {
@@ -20,17 +20,35 @@ test.describe('POST /users/register', () => {
     test('rejects duplicate email', async ({ request }) => {
         const api = new ApiAuth(request);
         const user = createAutoCzUser();
-    
-        // Arrange: перша реєстрація має пройти
+
         const first = await api.registerUser(user);
         expect(first.status()).toBe(201);
-    
-        // Act: друга реєстрація з тим самим email
+
         const duplicate = await api.registerUser(user);
     
         
-        expect(duplicate.status()).toBe(422);
-        // const body = await duplicate.json();
-        // expect(body).toHaveProperty('errors');
+        expect(duplicate.status()).toBe(409);
+    });
+});
+
+test.describe('POST /users/login', () => {
+    test('Successful Login', async ({ request }) => {
+        const api = new ApiAuth(request);
+        const newUser = createAutoCzUser();
+
+        const registerUser = await api.registerUser(newUser);
+        expect(registerUser.status()).toBe(201);
+        const body = await registerUser.json();
+        expect(body).not.toHaveProperty('password');
+
+        const userEmail = newUser.emailAddress;
+        const userPassword = newUser.password;
+
+        const login = await api.loginUser(userEmail, userPassword);
+        const response = await login.json();
+        expect(login.status()).toBe(200);
+        const accession = response.access_token;
+        expect(typeof accession).toBe('string');
+        expect(accession.length).not.toBe('');
     });
 });
