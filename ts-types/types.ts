@@ -30,6 +30,38 @@ export interface BillingAddress {
     state: string;
 }
 
+export interface RegisterUserResponse {
+    first_name: string;
+    last_name: string;
+    address: {
+        street: string;
+        house_number: string;
+        city: string;
+        state: string;
+        country: string;
+        postal_code: string;
+    };
+    phone: string;
+    dob: string;
+    email: string;
+    id: string;
+    provider: string;
+    totp_enabled: boolean;
+    enabled: boolean;
+    failed_login_attempts: number;
+    created_at: string;
+}
+
+export interface loginResponse  {
+    access_token: string,
+    token_type: string,
+    expires_in: number
+}
+
+export interface loginUnauthorized  {
+    message: 'string'
+}
+
 
 /* Choose Payment Type */
 export type PaymentMethod = 'bank-transfer' | 'cash-on-delivery' | 'credit-card' | 'buy-now-pay-later' | 'gift-card';

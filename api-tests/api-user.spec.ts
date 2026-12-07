@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { ApiAuth } from '../api-pages/auth/authApi';
 import { createAutoCzUser } from '../test-data/testUser';
+import { loginResponse, RegisterUserResponse} from "../ts-types/types";
+
 
 test.describe('POST /users/register', () => {
     test('creates a new user', async ({ request }) => {
@@ -11,7 +13,7 @@ test.describe('POST /users/register', () => {
 
         expect(res.status()).toBe(201);
         expect(res.headers()['content-type']).toContain('application/json');
-        const body = await res.json();
+        const body: RegisterUserResponse = await res.json();
         expect(body.email).toBe(user.emailAddress);
         expect(body).toHaveProperty('id');
         expect(body).not.toHaveProperty('password');
@@ -45,10 +47,10 @@ test.describe('POST /users/login', () => {
         const userPassword = newUser.password;
 
         const login = await api.loginUser(userEmail, userPassword);
-        const response = await login.json();
         expect(login.status()).toBe(200);
-        const accession = response.access_token;
-        expect(typeof accession).toBe('string');
-        expect(accession.length).not.toBe('');
+        const respBody: loginResponse = await login.json();
+        const accessToken = respBody.access_token;
+        expect(typeof accessToken).toBe('string');
+        expect(accessToken.length).not.toBe(0);
     });
 });
