@@ -46,5 +46,12 @@ export class ApiAuth {
             },
         });
     }
-}
 
+    async getMy(token: string): Promise<APIResponse> {
+        return await this.request.get(`${this.baseUrl}/users/me`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+    }
+}

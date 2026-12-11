@@ -9,27 +9,36 @@ test.describe('POST /users/register', () => {
         const api = new ApiAuth(request);
         const user = createAutoCzUser();
 
-        const res = await api.registerUser(user);
+        const res = await test.step('Register new user', async () => {
+            return await api.registerUser(user);
+        });
 
-        expect(res.status()).toBe(201);
-        expect(res.headers()['content-type']).toContain('application/json');
-        const body: RegisterUserResponse = await res.json();
-        expect(body.email).toBe(user.emailAddress);
-        expect(body).toHaveProperty('id');
-        expect(body).not.toHaveProperty('password');
+        await test.step('Verify response status and headers', async () => {
+            expect(res.status()).toBe(201);
+            expect(res.headers()['content-type']).toContain('application/json');
+        });
+
+        await test.step('Verify response body', async () => {
+            const body: RegisterUserResponse = await res.json();
+            expect(body.email).toBe(user.emailAddress);
+            expect(body).toHaveProperty('id');
+            expect(body).not.toHaveProperty('password');
+        });
     });
 
     test('rejects duplicate email', async ({ request }) => {
         const api = new ApiAuth(request);
         const user = createAutoCzUser();
 
-        const first = await api.registerUser(user);
-        expect(first.status()).toBe(201);
+        await test.step('Register user for the first time', async () => {
+            const first = await api.registerUser(user);
+            expect(first.status()).toBe(201);
+        });
 
-        const duplicate = await api.registerUser(user);
-    
-        
-        expect(duplicate.status()).toBe(409);
+        await test.step('Register the same user again and expect 409', async () => {
+            const duplicate = await api.registerUser(user);
+            expect(duplicate.status()).toBe(409);
+        });
     });
 });
 
@@ -38,19 +47,47 @@ test.describe('POST /users/login', () => {
         const api = new ApiAuth(request);
         const newUser = createAutoCzUser();
 
-        const registerUser = await api.registerUser(newUser);
-        expect(registerUser.status()).toBe(201);
-        const body = await registerUser.json();
-        expect(body).not.toHaveProperty('password');
+        await test.step('Register new user', async () => {
+            const registerUser = await api.registerUser(newUser);
+            expect(registerUser.status()).toBe(201);
+            const body = await registerUser.json();
+            expect(body).not.toHaveProperty('password');
+        });
 
-        const userEmail = newUser.emailAddress;
-        const userPassword = newUser.password;
+        const accessToken = await test.step('Login with registered user', async () => {
+            const login = await api.loginUser(newUser.emailAddress, newUser.password);
+            expect(login.status()).toBe(200);
+            const respBody: loginResponse = await login.json();
+            return respBody.access_token;
+        });
 
-        const login = await api.loginUser(userEmail, userPassword);
-        expect(login.status()).toBe(200);
-        const respBody: loginResponse = await login.json();
-        const accessToken = respBody.access_token;
-        expect(typeof accessToken).toBe('string');
-        expect(accessToken.length).not.toBe(0);
+        await test.step('Verify access token', async () => {
+            expect(typeof accessToken).toBe('string');
+            expect(accessToken.length).not.toBe(0);
+        });
+    });
+});
+
+test.describe('Get user/me', () => {
+    test('Login and get user by users token', async ({ request }) => {
+        const api = new ApiAuth(request);
+        const newUser = createAutoCzUser();
+
+        await test.step('Register new user', async () => {
+            const registerUser = await api.registerUser(newUser);
+            expect(registerUser.status()).toBe(201);
+        });
+
+        const token = await test.step('Login and get token', async () => {
+            const login = await api.loginUser(newUser.emailAddress, newUser.password);
+            expect(login.status()).toBe(200);
+            const respBody: loginResponse = await login.json();
+            return respBody.access_token;
+        });
+
+        await test.step('Get current user by token', async () => {
+            const getUser = await api.getMy(token);
+            expect(getUser.status()).toBe(200);
+        });
     });
 });
