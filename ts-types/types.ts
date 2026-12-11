@@ -30,25 +30,27 @@ export interface BillingAddress {
     state: string;
 }
 
-export interface RegisterUserResponse {
+/* User object returned by POST /users/register (201) and GET /users/me (200).
+   Schema: UserResponse in Swagger. */
+export interface UserResponse {
     first_name: string;
     last_name: string;
     address: {
         street: string;
-        house_number: string;
+        house_number: string | null;
         city: string;
-        state: string;
+        state: string | null;
         country: string;
-        postal_code: string;
+        postal_code: string | null;
     };
-    phone: string;
+    phone: string | null;
     dob: string;
     email: string;
     id: string;
-    provider: string;
+    provider: string | null;
     totp_enabled: boolean;
     enabled: boolean;
-    failed_login_attempts: number;
+    failed_login_attempts: number | null;
     created_at: string;
 }
 

@@ -1,7 +1,7 @@
-import { test, expect } from '@playwright/test';
+import {test, expect, APIResponse} from '@playwright/test';
 import { ApiAuth } from '../api-pages/auth/authApi';
 import { createAutoCzUser } from '../test-data/testUser';
-import { loginResponse, RegisterUserResponse} from "../ts-types/types";
+import {loginResponse, UserResponse, UserData} from "../ts-types/types";
 
 
 test.describe('POST /users/register', () => {
@@ -19,7 +19,7 @@ test.describe('POST /users/register', () => {
         });
 
         await test.step('Verify response body', async () => {
-            const body: RegisterUserResponse = await res.json();
+            const body: UserResponse = await res.json();
             expect(body.email).toBe(user.emailAddress);
             expect(body).toHaveProperty('id');
             expect(body).not.toHaveProperty('password');
@@ -45,7 +45,7 @@ test.describe('POST /users/register', () => {
 test.describe('POST /users/login', () => {
     test('Successful Login', async ({ request }) => {
         const api = new ApiAuth(request);
-        const newUser = createAutoCzUser();
+        const newUser: UserData = createAutoCzUser();
 
         await test.step('Register new user', async () => {
             const registerUser = await api.registerUser(newUser);
@@ -55,7 +55,7 @@ test.describe('POST /users/login', () => {
         });
 
         const accessToken = await test.step('Login with registered user', async () => {
-            const login = await api.loginUser(newUser.emailAddress, newUser.password);
+            const login: APIResponse = await api.loginUser(newUser.emailAddress, newUser.password);
             expect(login.status()).toBe(200);
             const respBody: loginResponse = await login.json();
             return respBody.access_token;
@@ -73,9 +73,11 @@ test.describe('Get user/me', () => {
         const api = new ApiAuth(request);
         const newUser = createAutoCzUser();
 
-        await test.step('Register new user', async () => {
-            const registerUser = await api.registerUser(newUser);
+        const registeredUser = await test.step('Register new user', async () => {
+            const registerUser: APIResponse = await api.registerUser(newUser);
             expect(registerUser.status()).toBe(201);
+            const body: UserResponse = await registerUser.json();
+            return body;
         });
 
         const token = await test.step('Login and get token', async () => {
@@ -86,8 +88,14 @@ test.describe('Get user/me', () => {
         });
 
         await test.step('Get current user by token', async () => {
-            const getUser = await api.getMy(token);
+            const getUser: APIResponse = await api.getMy(token);
             expect(getUser.status()).toBe(200);
+
+            const me: UserResponse = await getUser.json();
+            expect(me.id).toBe(registeredUser.id);
+            expect(me.email).toBe(newUser.emailAddress);
+            expect(me.first_name).toBe(newUser.firstName);
+            expect(me).not.toHaveProperty('password');
         });
     });
 });
